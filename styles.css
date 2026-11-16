@@ -1496,6 +1496,15 @@ footer {
         align-items: start;
     }
 
+    /* Firefox on Android prints portrait (see MainApp.setupPrintOrientation) */
+    .print-portrait body {
+        max-width: none;
+    }
+
+    .print-portrait #kittens-container {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
     .kitten-form {
         display: block;
         width: auto;

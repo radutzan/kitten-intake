@@ -117,6 +117,7 @@ class MainApp {
     }
 
     init() {
+        this.setupPrintOrientation();
         this.setupEventListeners();
         AppState.setIntakeDate(AppState.todayISO()); // Default; restored sessions override it
         const printSelection = this.urlStateManager.takePrintSelection();
@@ -295,6 +296,21 @@ class MainApp {
         // document.getElementById('print-dosages-btn').addEventListener('click', () => {
         //     window.printSection('dispense');
         // });
+    }
+
+    /**
+     * Firefox on Android lays the PDF out at the landscape width requested by
+     * @page but outputs portrait sheets, clipping the right-hand cards. Print
+     * portrait there instead, two cards across.
+     */
+    setupPrintOrientation() {
+        const ua = navigator.userAgent;
+        if (!/Android/.test(ua) || !/Firefox\//.test(ua)) return;
+        document.documentElement.classList.add('print-portrait');
+        const style = document.createElement('style');
+        style.media = 'print';
+        style.textContent = '@page { size: portrait; }';
+        document.head.appendChild(style);
     }
 
     /**
