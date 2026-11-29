@@ -1229,9 +1229,8 @@ input[type="radio"]:focus {
 
 .checklist-start {
     display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 4px;
+    align-items: center;
+    gap: 8px;
     margin-bottom: 12px;
 }
 
@@ -1328,6 +1327,12 @@ input[type="radio"]:focus {
 .checklist-table input[type="checkbox"]:hover {
     border-color: var(--blue);
     background-color: var(--bg-light);
+}
+
+/* Given at intake: fixed, can't be unchecked */
+.checklist-table input[type="checkbox"]:disabled {
+    cursor: default;
+    pointer-events: none;
 }
 /* #endregion */
 
@@ -1590,6 +1595,17 @@ footer {
     }
 
     .checkbox-group input[type="checkbox"]:checked::after {
+        color: black;
+    }
+
+    /* Doses given at intake: black check on white so it survives
+       printers that drop background colors */
+    .checklist-table input[type="checkbox"]:checked {
+        background-color: white;
+        border-color: black;
+    }
+
+    .checklist-table input[type="checkbox"]:checked::after {
         color: black;
     }
 

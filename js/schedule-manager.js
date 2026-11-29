@@ -27,6 +27,12 @@ class ScheduleManager {
             const isSkipped = (med) => medStatus[med] === Constants.STATUS.SKIP;
             const outOfRangeString = this.appState.getOutOfRangeString();
 
+            // A multi-day course's first dose, given at intake, shows on the
+            // checklist as a pre-checked box on the intake date. Kept apart from
+            // `days` so the "Start on" picker only moves the doses still to give.
+            // One-time doses given at intake stay off the checklist.
+            const intakeDays = this.generateDaysFromToday(1, 0);
+
             // Build medications in Constants.MEDICATIONS order so iteration
             // order matches the form everywhere (Object.entries preserves insertion order)
             Constants.MEDICATIONS.forEach(med => {
@@ -60,7 +66,8 @@ class ScheduleManager {
                         if (panacurRemainingDays > 0) {
                             schedule.medications.panacur = {
                                 dose: kitten.doses.panacur,
-                                days: this.generateDaysFromToday(panacurRemainingDays, panacurOffset)
+                                days: this.generateDaysFromToday(panacurRemainingDays, panacurOffset),
+                                doneDays: kitten.day1Given.panacur ? intakeDays : []
                             };
                         }
                     }
@@ -73,7 +80,8 @@ class ScheduleManager {
                         if (ponazurilRemainingDays > 0) {
                             schedule.medications.ponazuril = {
                                 dose: kitten.doses.ponazuril,
-                                days: this.generateDaysFromToday(ponazurilRemainingDays, ponazurilOffset)
+                                days: this.generateDaysFromToday(ponazurilRemainingDays, ponazurilOffset),
+                                doneDays: kitten.day1Given.ponazuril ? intakeDays : []
                             };
                         }
                     }
@@ -158,12 +166,17 @@ class ScheduleManager {
         return schedules;
     }
 
-    getAllScheduleDays(schedules) {
+    /**
+     * @param {Array} schedules
+     * @param {boolean} [includeDone=false] - Also include doses already given at intake
+     */
+    getAllScheduleDays(schedules, includeDone = false) {
         const allDays = new Set();
         
         schedules.forEach(schedule => {
             Object.values(schedule.medications).forEach(med => {
                 med.days.forEach(day => allDays.add(day));
+                if (includeDone) (med.doneDays || []).forEach(day => allDays.add(day));
             });
         });
         

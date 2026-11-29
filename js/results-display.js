@@ -311,7 +311,7 @@ class ResultsDisplay {
      */
     prepareFosterChecklistData(kittens, schedules) {
         // Get all unique dates across all schedules
-        const allDays = this.scheduleManager.getAllScheduleDays(schedules);
+        const allDays = this.scheduleManager.getAllScheduleDays(schedules, true);
 
         // Build kitten header data
         const kittenHeaders = kittens
@@ -339,6 +339,8 @@ class ResultsDisplay {
             })
             .filter(k => k.hasMedications);
 
+        const isDone = (medData, day) => (medData.doneDays || []).includes(day);
+
         // Build row data
         const rows = allDays.map(day => ({
             date: day,
@@ -348,7 +350,8 @@ class ResultsDisplay {
                 return Object.entries(schedule.medications).map(([medType, medData], index) => ({
                     kittenId: kitten.id,
                     medType,
-                    hasCheckbox: medData.days.includes(day),
+                    hasCheckbox: medData.days.includes(day) || isDone(medData, day),
+                    isDone: isDone(medData, day),
                     isFirstCol: index === 0
                 }));
             })
@@ -528,6 +531,12 @@ class ResultsDisplay {
                     const checkbox = document.createElement('input');
                     checkbox.type = 'checkbox';
                     checkbox.name = `${cell.kittenId}-${cell.medType}-${row.date}`;
+                    if (cell.isDone) {
+                        // Given at intake: print as already checked
+                        checkbox.checked = true;
+                        checkbox.disabled = true;
+                        checkbox.title = 'Given at intake';
+                    }
                     td.appendChild(checkbox);
                 } else {
                     td.innerHTML = '—';
