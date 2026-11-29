@@ -160,6 +160,14 @@ const MedsData = (() => {
             calc: { type: 'linear', mgPerLb: 40 }
         },
         {
+            id: 'itrafungol',
+            name: 'Itrafungol (Itraconazole)',
+            concentration: '10 mg/mL',
+            calculationText: '5 mg/kg\n0.5 mL/kg\nOnce daily (SID), week on / week off',
+            unit: 'mL',
+            calc: { type: 'linear', mgPerKg: 5, concMgPerMl: 10 }
+        },
+        {
             id: 'drontal',
             name: 'Drontal',
             concentration: 'Praziquantel 18.2 mg + Pyrantel Pamoate 72.6 mg per tablet',
