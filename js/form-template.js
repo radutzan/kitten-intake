@@ -83,7 +83,6 @@ const FormTemplate = {
                         <button type="button" class="microchip-scan-btn" id="${kittenId}-microchip-scan" aria-label="Scan microchip barcode">Scan Barcode</button>
                         <input type="file" id="${kittenId}-microchip-file" accept="image/*" capture="environment" class="microchip-file-input">
                     </div>
-                    <div class="microchip-feedback" id="${kittenId}-microchip-feedback"></div>
                     <div class="weight-warning" id="${kittenId}-weight-warning" role="status" style="display: none;"></div>
                 </div>
             </div>

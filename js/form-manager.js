@@ -724,12 +724,22 @@ class FormManager {
         const microchipInput = document.getElementById(Constants.ID.microchip(kittenId));
         const scanBtn = document.getElementById(Constants.ID.microchipScanBtn(kittenId));
         const fileInput = document.getElementById(Constants.ID.microchipFile(kittenId));
-        const feedback = document.getElementById(`${kittenId}-microchip-feedback`);
+        const defaultPlaceholder = microchipInput ? microchipInput.placeholder : '';
+
+        // Scan messages show inside the microchip field (as its placeholder)
+        // so they never cover the Scan button.
+        const showScanMessage = (text, state) => {
+            if (!microchipInput) return;
+            microchipInput.placeholder = text || defaultPlaceholder;
+            microchipInput.classList.toggle('scan-error', state === 'error');
+            microchipInput.classList.toggle('scan-pending', state === 'pending');
+        };
 
         if (!microchipInput) return;
 
         // Manual text input — filter to digits only
         microchipInput.addEventListener('input', (e) => {
+            showScanMessage('');
             e.target.value = e.target.value.replace(/[^0-9]/g, '');
             this.updateKittenState(kittenId, { microchip: e.target.value });
             this.renderer.updateResultDisplay(kittenId);
@@ -759,10 +769,7 @@ class FormManager {
         // Scan button triggers hidden file input
         if (scanBtn && fileInput) {
             scanBtn.addEventListener('click', () => {
-                if (feedback) {
-                    feedback.textContent = '';
-                    feedback.className = 'microchip-feedback';
-                }
+                showScanMessage('');
                 fileInput.click();
             });
 
@@ -772,10 +779,9 @@ class FormManager {
                 if (!file) return;
 
                 scanBtn.classList.add('scanning');
-                if (feedback) {
-                    feedback.textContent = 'Reading\u2026';
-                    feedback.className = 'microchip-feedback';
-                }
+                const previousValue = microchipInput.value;
+                microchipInput.value = '';
+                showScanMessage('Reading\u2026', 'pending');
 
                 try {
                     const result = await this._detectBarcode(file);
@@ -788,27 +794,15 @@ class FormManager {
                             window.KittenApp.resultsDisplay.updateResultsAutomatically();
                         }
                         this.autoSaveFormData();
-
-                        if (feedback) {
-                            feedback.textContent = 'Scanned!';
-                            feedback.className = 'microchip-feedback success';
-                            setTimeout(() => {
-                                feedback.textContent = '';
-                                feedback.className = 'microchip-feedback';
-                            }, 3000);
-                        }
+                        showScanMessage('');
                     } else {
-                        if (feedback) {
-                            feedback.textContent = 'No barcode found. Try again or type manually.';
-                            feedback.className = 'microchip-feedback error';
-                        }
+                        microchipInput.value = previousValue;
+                        showScanMessage(previousValue ? '' : 'No barcode found \u2014 try again', 'error');
                     }
                 } catch (err) {
                     console.warn('Barcode detection failed:', err);
-                    if (feedback) {
-                        feedback.textContent = 'Scan failed. Please type the number.';
-                        feedback.className = 'microchip-feedback error';
-                    }
+                    microchipInput.value = previousValue;
+                    showScanMessage(previousValue ? '' : 'Scan failed \u2014 try again', 'error');
                 } finally {
                     scanBtn.classList.remove('scanning');
                     fileInput.value = '';

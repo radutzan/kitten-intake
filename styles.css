@@ -606,19 +606,17 @@ h1 {
     display: none !important;
 }
 
-.microchip-feedback {
-    font-size: var(--fs-body-small);
-    padding: 2px 4px;
-    min-height: 0;
-    transition: all 0.3s ease;
+.top .microchip-row input.scan-pending::placeholder {
+    color: var(--blue);
 }
 
-.microchip-feedback.success {
-    color: var(--green);
+.top .microchip-row input.scan-error {
+    border-color: var(--red);
 }
 
-.microchip-feedback.error {
+.top .microchip-row input.scan-error::placeholder {
     color: var(--red);
+    opacity: 1;
 }
 
 .weight-warning {
