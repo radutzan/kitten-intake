@@ -546,14 +546,16 @@ h1 {
     width: 100%;
 }
 
-.weight-sex-row {
+.selector-row {
     flex-direction: row !important;
     align-items: stretch;
     gap: 5px;
 }
 
-.weight-input-wrapper {
+.weight-input-wrapper,
+.name-input-wrapper {
     flex: 1;
+    min-width: 0;
     position: relative;
 }
 
@@ -645,6 +647,19 @@ h1 {
 
 .sex-selector label {
     width: 33%;
+}
+
+.hair-selector {
+    /* Wider than the sex selector: three-letter labels, and the weight
+       box doesn't need the room */
+    flex: 0 0 160px;
+    width: 160px;
+    margin-top: 0 !important;
+}
+
+.hair-selector label {
+    width: 33%;
+    font-size: var(--fs-body-small);
 }
 
 .weight-input-overlay {

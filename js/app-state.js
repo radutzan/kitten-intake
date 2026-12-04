@@ -274,6 +274,16 @@ class AppState {
      * @param {number} decimals - Number of decimal places (default: 0 for integers)
      * @returns {string} Formatted number string
      */
+    /**
+     * Name with sex and hair length for headers, e.g. "Mittens (F, DSH)"
+     */
+    static formatKittenLabel(name, sex, hair) {
+        const sexDisplay = sex === 'female' ? 'F' : sex === 'male' ? 'M' : '';
+        const hairDisplay = (hair || Constants.DEFAULTS.HAIR).toUpperCase();
+        const details = [sexDisplay, hairDisplay].filter(Boolean).join(', ');
+        return `${name} (${details})`;
+    }
+
     static formatNumber(num, decimals = 0) {
         if (typeof num !== 'number' || isNaN(num)) {
             return String(num);
@@ -470,6 +480,10 @@ class AppState {
                 if (radio.checked) sex = radio.value;
             });
 
+            // Get hair length
+            const hairRadio = document.querySelector(`input[name="${Constants.ID.hairName(kittenId)}"]:checked`);
+            const hair = hairRadio ? hairRadio.value : Constants.DEFAULTS.HAIR;
+
             // Get ringworm data
             const ringwormRadios = document.querySelectorAll(`input[name="${Constants.ID.ringwormName(kittenId)}"]`);
             let ringwormStatus = Constants.RINGWORM_STATUS.NOT_SCANNED;
@@ -489,6 +503,7 @@ class AppState {
                 name,
                 microchip,
                 sex,
+                hair,
                 weightGrams,
                 weightLb,
                 topical: fleaStatus === Constants.STATUS.SKIP ? Constants.TOPICAL.NONE : topical,

@@ -53,6 +53,13 @@ const Constants = {
         MALE: 'male'
     },
 
+    // Hair length values (domestic short/medium/long hair)
+    HAIR: {
+        DSH: 'dsh',
+        DMH: 'dmh',
+        DLH: 'dlh'
+    },
+
     // Ringworm scan status values
     RINGWORM_STATUS: {
         NOT_SCANNED: 'not-scanned',
@@ -115,7 +122,8 @@ const Constants = {
         PANACUR_DAYS: 5,
         PONAZURIL_DAYS: 3,
         TOPICAL: 'revolution',
-        SEX: 'unknown'
+        SEX: 'unknown',
+        HAIR: 'dsh'
     },
 
     // ID generator functions - create consistent element IDs
@@ -145,6 +153,7 @@ const Constants = {
         panacurName: (kittenId) => `${kittenId}-panacur`,
         ponazurilName: (kittenId) => `${kittenId}-ponazuril`,
         sexName: (kittenId) => `${kittenId}-sex`,
+        hairName: (kittenId) => `${kittenId}-hair`,
         ringwormName: (kittenId) => `${kittenId}-ringworm-status`,
         ringwormStatusLight: (kittenId) => `${kittenId}-ringworm-status-light`,
         fvrcpName: (kittenId) => `${kittenId}-fvrcp-status`,
@@ -166,6 +175,7 @@ Object.freeze(Constants.DRONTAL_TYPE);
 Object.freeze(Constants.TOPICAL);
 Object.freeze(Constants.STATUS);
 Object.freeze(Constants.SEX);
+Object.freeze(Constants.HAIR);
 Object.freeze(Constants.RINGWORM_STATUS);
 Object.freeze(Constants.FVRCP_STATUS);
 Object.freeze(Constants.MESSAGES);

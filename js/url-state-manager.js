@@ -11,7 +11,7 @@
  *   (Version 2 legacy: separator is '|', 3 segments per kitten — no microchip)
  *   (Version 1 legacy: separator is '|', 3 segments per kitten, 2-char flags)
  *
- * Version 2/3/4/5 bitfield layout (25 bits, encoded as 5 base64url chars in v5,
+ * Version 2/3/4/5 bitfield layout (27 bits, encoded as 5 base64url chars in v5,
  * 4 chars in v2-4 where bits 22+ didn't exist and decode to 0):
  *   Bits 0-1:   sex (0=unknown, 1=female, 2=male)
  *   Bit 2:      topical (0=revolution, 1=advantage)
@@ -27,6 +27,7 @@
  *   Bits 20-21: fvrcpStatus (0=unknown, 1=vaccinated, 2=not-vaccinated)
  *   Bits 22-23: nexgard status (0=skip, 1=todo, 2=done) [v5+]
  *   Bit 24:     drontalType (0=droncit, 1=drontal) [v5+]
+ *   Bits 25-26: hair (0=dsh, 1=dmh, 2=dlh) [v5; older links decode to dsh]
  *
  * Version 1 (legacy, decode-only) bitfield layout (11 bits, 2 base64url chars):
  *   Bits 0-1:  topical (0=revolution, 1=advantage, 2=none)
@@ -67,7 +68,8 @@ class UrlStateManager {
             fleaStatus: ['skip', 'todo', 'delay', 'done'],
             medStatus: ['skip', 'todo', 'done'],
             fvrcpStatus: ['unknown', 'vaccinated', 'not-vaccinated'],
-            drontalType: ['droncit', 'drontal']
+            drontalType: ['droncit', 'drontal'],
+            hair: ['dsh', 'dmh', 'dlh']
         };
 
         // Enum mappings for version 1 (legacy decode-only)
@@ -159,6 +161,7 @@ class UrlStateManager {
 
             const kitten = {
                 sex: document.querySelector(`input[name="${kittenId}-sex"]:checked`)?.value || 'unknown',
+                hair: document.querySelector(`input[name="${kittenId}-hair"]:checked`)?.value || 'dsh',
                 topical: document.querySelector(`input[name="${kittenId}-topical"]:checked`)?.value || 'revolution',
                 drontalType: document.querySelector(`input[name="${kittenId}-drontal-type"]:checked`)?.value || 'droncit',
                 ringwormStatus: document.querySelector(`input[name="${kittenId}-ringworm-status"]:checked`)?.value || 'not-scanned',
@@ -269,6 +272,10 @@ class UrlStateManager {
         const drontalTypeIndex = this.v2.drontalType.indexOf(kitten.drontalType);
         bits |= (drontalTypeIndex >= 0 ? drontalTypeIndex : 0) << 24;
 
+        // Bits 25-26: hair length [v5; unused bits before, so old links read as dsh]
+        const hairIndex = this.v2.hair.indexOf(kitten.hair);
+        bits |= (hairIndex >= 0 ? hairIndex : 0) << 25;
+
         return this.toBase64Url(bits, 5);
     }
 
@@ -294,6 +301,7 @@ class UrlStateManager {
 
         return {
             sex: this.v2.sex[bits & 0x3] || 'unknown',
+            hair: this.v2.hair[(bits >> 25) & 0x3] || 'dsh',
             topical: topicalValue,
             drontalType,
             ringwormStatus: this.v2.ringwormStatus[(bits >> 3) & 0x3] || 'not-scanned',
@@ -330,6 +338,7 @@ class UrlStateManager {
 
         return {
             sex: 'unknown',
+            hair: 'dsh',
             topical: fleaSkipped ? 'revolution' : topicalRaw,
             drontalType: 'droncit',
             ringwormStatus: this.v1.ringwormStatus[(bits >> 3) & 0x3] || 'not-scanned',
@@ -367,6 +376,7 @@ class UrlStateManager {
 
             const kitten = {
                 sex: document.querySelector(`input[name="${kittenId}-sex"]:checked`)?.value || 'unknown',
+                hair: document.querySelector(`input[name="${kittenId}-hair"]:checked`)?.value || 'dsh',
                 topical: document.querySelector(`input[name="${kittenId}-topical"]:checked`)?.value || 'revolution',
                 drontalType: document.querySelector(`input[name="${kittenId}-drontal-type"]:checked`)?.value || 'droncit',
                 ringwormStatus: document.querySelector(`input[name="${kittenId}-ringworm-status"]:checked`)?.value || 'not-scanned',
@@ -704,6 +714,7 @@ class UrlStateManager {
                 if ((urlKitten.microchip || '') !== (localKitten.microchip || '')) return false;
                 if (urlKitten.weight !== localKitten.weight) return false;
                 if (urlKitten.sex !== (localKitten.sex || 'unknown')) return false;
+                if ((urlKitten.hair || 'dsh') !== (localKitten.hair || 'dsh')) return false;
                 if (urlKitten.topical !== localKitten.topical) return false;
                 if ((urlKitten.drontalType || 'droncit') !== (localKitten.drontalType || 'droncit')) return false;
                 if (urlKitten.panacurDays !== localKitten.panacurDays) return false;

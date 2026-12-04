@@ -27,7 +27,7 @@ function testUrlState() {
     }
 
     // Test v2 flag encoding
-    console.log('\n2. Flag encoding test (v5 - 25 bits):');
+    console.log('\n2. Flag encoding test (v5 - 27 bits):');
     const testCasesV2 = [
         {
             name: 'All defaults (unknown sex, rev, not-scanned, fvrcp unknown, 3d pan, 3d pon, all todo)',
@@ -52,6 +52,7 @@ function testUrlState() {
             name: 'All done, female, advantage, positive ringworm, vaccinated',
             kitten: {
                 sex: 'female',
+                hair: 'dlh',
                 topical: 'advantage',
                 ringwormStatus: 'positive',
                 fvrcpStatus: 'vaccinated',
@@ -71,6 +72,7 @@ function testUrlState() {
             name: 'Mixed: male, some skipped, flea delayed, not vaccinated',
             kitten: {
                 sex: 'male',
+                hair: 'dmh',
                 topical: 'revolution',
                 ringwormStatus: 'negative',
                 fvrcpStatus: 'not-vaccinated',
@@ -114,6 +116,7 @@ function testUrlState() {
         // Check that round-trip preserves values
         const match =
             decoded.sex === tc.kitten.sex &&
+            decoded.hair === (tc.kitten.hair || 'dsh') &&
             decoded.topical === tc.kitten.topical &&
             decoded.ringwormStatus === tc.kitten.ringwormStatus &&
             decoded.fvrcpStatus === tc.kitten.fvrcpStatus &&

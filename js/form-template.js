@@ -34,13 +34,23 @@ const FormTemplate = {
     generateTopSection(kittenId) {
         return `
             <div class="form-grid top">
-                <div class="form-group">
-                    <label for="${kittenId}-name">Name</label>
-                    <input type="text" id="${kittenId}-name" name="name" placeholder="Name" required>
-                    <div class="error" id="${kittenId}-name-error"></div>
+                <div class="form-group selector-row">
+                    <div class="name-input-wrapper">
+                        <label for="${kittenId}-name">Name</label>
+                        <input type="text" id="${kittenId}-name" name="name" placeholder="Name" required>
+                        <div class="error" id="${kittenId}-name-error"></div>
+                    </div>
+                    <div class="radio-group sex-selector">
+                        <input type="radio" name="${kittenId}-sex" value="unknown" id="${kittenId}-sex-unknown" checked>
+                        <label for="${kittenId}-sex-unknown">–</label>
+                        <input type="radio" name="${kittenId}-sex" value="female" id="${kittenId}-sex-female">
+                        <label for="${kittenId}-sex-female">F</label>
+                        <input type="radio" name="${kittenId}-sex" value="male" id="${kittenId}-sex-male">
+                        <label for="${kittenId}-sex-male">M</label>
+                    </div>
                 </div>
 
-                <div class="form-group weight-sex-row">
+                <div class="form-group selector-row">
                     <div class="weight-input-wrapper">
                         <label for="${kittenId}-weight-entry">Weight</label>
                         <input type="hidden" id="${kittenId}-weight" name="weight">
@@ -56,13 +66,13 @@ const FormTemplate = {
                         </div>
                         <div class="error" id="${kittenId}-weight-error"></div>
                     </div>
-                    <div class="radio-group sex-selector">
-                        <input type="radio" name="${kittenId}-sex" value="unknown" id="${kittenId}-sex-unknown" checked>
-                        <label for="${kittenId}-sex-unknown">–</label>
-                        <input type="radio" name="${kittenId}-sex" value="female" id="${kittenId}-sex-female">
-                        <label for="${kittenId}-sex-female">F</label>
-                        <input type="radio" name="${kittenId}-sex" value="male" id="${kittenId}-sex-male">
-                        <label for="${kittenId}-sex-male">M</label>
+                    <div class="radio-group hair-selector">
+                        <input type="radio" name="${kittenId}-hair" value="dsh" id="${kittenId}-hair-dsh" checked>
+                        <label for="${kittenId}-hair-dsh">DSH</label>
+                        <input type="radio" name="${kittenId}-hair" value="dmh" id="${kittenId}-hair-dmh">
+                        <label for="${kittenId}-hair-dmh">DMH</label>
+                        <input type="radio" name="${kittenId}-hair" value="dlh" id="${kittenId}-hair-dlh">
+                        <label for="${kittenId}-hair-dlh">DLH</label>
                     </div>
                 </div>
 

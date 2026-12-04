@@ -147,6 +147,7 @@ class LocalStorageManager {
                 microchip: this.getInputValue(Constants.ID.microchip(kittenId)),
                 weight: this.getInputValue(Constants.ID.weight(kittenId)),
                 sex: this.getRadioValue(Constants.ID.sexName(kittenId)),
+                hair: this.getRadioValue(Constants.ID.hairName(kittenId)),
                 topical: this.getRadioValue(Constants.ID.topicalName(kittenId)),
                 drontalType: this.getRadioValue(Constants.ID.drontalTypeName(kittenId)),
                 panacurDays: this.getRadioValue(Constants.ID.panacurName(kittenId)),
@@ -259,6 +260,7 @@ class LocalStorageManager {
         this.setInputValue(Constants.ID.weight(kittenId), kittenData.weight);
         this.setInputValue(Constants.ID.weightEntry(kittenId), kittenData.weight);
         this.setRadioValue(Constants.ID.sexName(kittenId), kittenData.sex || Constants.DEFAULTS.SEX);
+        this.setRadioValue(Constants.ID.hairName(kittenId), kittenData.hair || Constants.DEFAULTS.HAIR);
         this.setRadioValue(Constants.ID.topicalName(kittenId), kittenData.topical);
         this.setRadioValue(Constants.ID.drontalTypeName(kittenId), kittenData.drontalType || Constants.DRONTAL_TYPE.DRONCIT);
         this.setRadioValue(Constants.ID.panacurName(kittenId), kittenData.panacurDays || String(Constants.DEFAULTS.PANACUR_DAYS));

@@ -283,15 +283,16 @@ class FormRenderer {
         const weightInput = document.getElementById(Constants.ID.weight(kittenId));
         const grams = parseFloat(weightInput.value);
 
-        // Update the print header with current name, sex, and weight
+        // Update the print header with current name, sex, hair, and weight
         const kittenName = nameInput.value.trim() || 'Unnamed Cat';
         const sexRadios = document.querySelectorAll(`input[name="${Constants.ID.sexName(kittenId)}"]`);
         let sex = Constants.DEFAULTS.SEX;
         sexRadios.forEach(radio => {
             if (radio.checked) sex = radio.value;
         });
-        const sexDisplay = sex === 'female' ? 'F' : sex === 'male' ? 'M' : '';
-        const nameWithSex = sexDisplay ? `${kittenName} (${sexDisplay})` : kittenName;
+        const hairRadio = document.querySelector(`input[name="${Constants.ID.hairName(kittenId)}"]:checked`);
+        const hair = hairRadio ? hairRadio.value : Constants.DEFAULTS.HAIR;
+        const nameWithSex = AppState.formatKittenLabel(kittenName, sex, hair);
         const microchipInput = document.getElementById(Constants.ID.microchip(kittenId));
         const microchip = microchipInput ? microchipInput.value.trim() : '';
         const mcSuffix = microchip ? ` \u00B7 MC ${microchip}` : '';

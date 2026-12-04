@@ -323,9 +323,8 @@ class ResultsDisplay {
                     dose: this._getMedicationDoseDisplay(medType, medData)
                 }));
 
-                const sexDisplay = kitten.sex === 'female' ? 'F' : kitten.sex === 'male' ? 'M' : '';
                 const displayName = kitten.name || 'Unnamed Kitten';
-                const nameWithSex = sexDisplay ? `${displayName} (${sexDisplay})` : displayName;
+                const nameWithSex = AppState.formatKittenLabel(displayName, kitten.sex, kitten.hair);
 
                 return {
                     id: kitten.id,

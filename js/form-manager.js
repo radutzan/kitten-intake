@@ -217,6 +217,10 @@ class FormManager {
             if (radio.checked) updates.sex = radio.value;
         });
 
+        // Get hair length
+        const hairRadio = document.querySelector(`input[name="${Constants.ID.hairName(kittenId)}"]:checked`);
+        if (hairRadio) updates.hair = hairRadio.value;
+
         // Get ringworm status
         const ringwormRadios = document.querySelectorAll(`input[name="${Constants.ID.ringwormName(kittenId)}"]`);
         ringwormRadios.forEach(radio => {
@@ -274,6 +278,7 @@ class FormManager {
         this.bindDrontalTypeEvents(kittenId);
         this.bindRegimenEvents(kittenId);
         this.bindSexEvents(kittenId);
+        this.bindHairEvents(kittenId);
         this.bindRingwormEvents(kittenId);
         this.bindFvrcpEvents(kittenId);
         this.bindNameEvents(kittenId);
@@ -655,6 +660,24 @@ class FormManager {
         sexRadios.forEach(radio => {
             radio.addEventListener('change', () => {
                 this.updateKittenState(kittenId, { sex: radio.value });
+                this.renderer.updateResultDisplay(kittenId);
+                if (window.KittenApp && window.KittenApp.resultsDisplay) {
+                    window.KittenApp.resultsDisplay.updateResultsAutomatically();
+                }
+                this.autoSaveFormData();
+            });
+        });
+    }
+
+    /**
+     * Hair length selector events
+     * Data flow: Radio → State → Render
+     */
+    bindHairEvents(kittenId) {
+        const hairRadios = document.querySelectorAll(`input[name="${Constants.ID.hairName(kittenId)}"]`);
+        hairRadios.forEach(radio => {
+            radio.addEventListener('change', () => {
+                this.updateKittenState(kittenId, { hair: radio.value });
                 this.renderer.updateResultDisplay(kittenId);
                 if (window.KittenApp && window.KittenApp.resultsDisplay) {
                     window.KittenApp.resultsDisplay.updateResultsAutomatically();
