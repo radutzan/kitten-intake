@@ -9,6 +9,7 @@
     <link rel="apple-touch-icon" href="img/icon.png?v=90">
     <meta name="theme-color" content="#ffffff">
     <link rel="stylesheet" href="styles.css?v=90">
+    <link rel="stylesheet" href="css/print.css?v=90" media="print">
     <script>
         // Apply saved page zoom before first paint (see js/page-zoom.js)
         try {
@@ -27,14 +28,23 @@
                 <div class="nav-menu-container">
                     <button type="button" id="nav-menu-btn" class="nav-btn nav-menu-btn">&#x22EF;</button>
                     <div id="nav-menu-dropdown" class="nav-menu-dropdown">
-                        <button type="button" data-action="print">Print & Export</button>
+                        <a href="calc/">All Meds Calculator</a>
+                        <button type="button" data-action="share-pdf-all">Share PDF (All)</button>
+                        <button type="button" data-action="share-pdf-select">Share PDF (Select Cats)</button>
+                        <button type="button" data-action="print">Print</button>
                         <button type="button" data-action="share">Share Link</button>
                         <button type="button" data-action="zoom">Page Zoom</button>
-                        <a href="calc/">All Meds Calculator</a>
                         <hr>
                         <button type="button" data-action="clear" class="destructive">Clear All</button>
                     </div>
                 </div>
+                <!-- Shortcut for Share PDF (All) in the menu -->
+                <button type="button" id="nav-share-btn" class="nav-btn nav-share-btn" aria-label="Share PDF (All)" title="Share PDF (All)">
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <path d="M8 1.5v8M5 4.5l3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M5.5 6.5h-1a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h7a1 1 0 0 0 1-1v-6a1 1 0 0 0-1-1h-1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </button>
                 <div class="nav-date">
                     <span class="nav-date-text" id="intake-date-text" aria-hidden="true"></span>
                     <svg class="nav-date-icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -108,13 +118,23 @@
 
     <!-- Print picker bottom sheet -->
     <div id="print-sheet-backdrop" class="print-sheet-backdrop"></div>
-    <div id="print-sheet" class="print-sheet" role="dialog" aria-label="Choose cats to export">
+    <div id="print-sheet" class="print-sheet" role="dialog" aria-label="Choose cats to print">
         <div class="print-sheet-header">
-            <span>Cats to Export</span>
+            <span>Cats to Print</span>
             <button type="button" id="print-sheet-toggle-all" class="print-sheet-toggle-all">Deselect All</button>
         </div>
         <div id="print-sheet-list" class="print-sheet-list"></div>
-        <button type="button" id="print-sheet-print" class="btn btn-primary print-sheet-print">Export</button>
+        <button type="button" id="print-sheet-print" class="btn btn-primary print-sheet-print">Print</button>
+    </div>
+
+    <!-- Share PDF bottom sheet: shows progress, then a Share button if the
+         browser wants a fresh tap before opening the share sheet -->
+    <div id="share-sheet-backdrop" class="print-sheet-backdrop"></div>
+    <div id="share-sheet" class="print-sheet share-sheet" role="dialog" aria-label="Share PDF">
+        <div class="print-sheet-header">
+            <span id="share-sheet-status">Making PDF…</span>
+        </div>
+        <button type="button" id="share-sheet-share" class="btn btn-primary print-sheet-print" disabled>Share PDF</button>
     </div>
 
     <footer>
@@ -136,6 +156,7 @@
     <script src="js/schedule-manager.js?v=90"></script>
     <script src="js/results-display.js?v=90"></script>
     <script src="js/print-manager.js?v=90"></script>
+    <script src="js/pdf-share.js?v=90"></script>
     <script src="js/page-zoom.js?v=90"></script>
     <script src="js/main-app.js?v=90"></script>
     <script src="js/localStorage-manager.js?v=90"></script>

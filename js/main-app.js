@@ -22,6 +22,9 @@ class MainApp {
         this.resultsDisplay = new ResultsDisplay(this.appState, this.scheduleManager, this.doseCalculator);
         this.printManager = new PrintManager(this.appState, this.resultsDisplay);
         this.printManager.onPrint = (kittenIds, positions) => this.handlePrint(kittenIds, positions);
+        this.pdfShareManager = new PdfShareManager(this.appState, this.printManager);
+        this.printManager.onShare = (kittenIds) => this.pdfShareManager.share(kittenIds);
+        this.pdfShareManager.onPrintFallback = (kittenIds) => this.handlePrint(kittenIds, kittenIds ? this.positionsOf(kittenIds) : null);
         this.urlStateManager = new UrlStateManager();
         this.pageZoomManager = new PageZoomManager();
 
@@ -271,10 +274,26 @@ class MainApp {
                 case 'print':
                     this.openPrint();
                     break;
+                case 'share-pdf-all':
+                    this.pdfShareManager.share();
+                    break;
+                case 'share-pdf-select':
+                    // With one cat there's nothing to pick
+                    if (document.querySelectorAll('.kitten-form').length > 1) {
+                        this.printManager.openPicker(null, 'share');
+                    } else {
+                        this.pdfShareManager.share();
+                    }
+                    break;
                 case 'zoom':
                     this.pageZoomManager.open();
                     break;
             }
+        });
+
+        // Share PDF (All) shortcut beside the menu
+        document.getElementById('nav-share-btn').addEventListener('click', () => {
+            this.pdfShareManager.share();
         });
 
         // Eject button (restore backed up data)
@@ -322,6 +341,13 @@ class MainApp {
         if (window.navigator.standalone !== true) return false;
         const match = navigator.userAgent.match(/Version\/(\d+)/);
         return match !== null && parseInt(match[1], 10) >= 27;
+    }
+
+    /** 1-based card positions of these cats (what handlePrint carries to Safari). */
+    positionsOf(kittenIds) {
+        return Array.from(document.querySelectorAll('.kitten-form'))
+            .map((form, index) => kittenIds.has(form.id) ? index + 1 : null)
+            .filter(position => position !== null);
     }
 
     /** Print straight away with one cat; otherwise let the user pick which cats. */

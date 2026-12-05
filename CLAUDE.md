@@ -26,6 +26,7 @@ MainApp (main-app.js)
 ├── ScheduleManager (schedule-manager.js) - Treatment schedules
 ├── ResultsDisplay (results-display.js) - Output rendering
 ├── PrintManager (print-manager.js) - Print functionality
+├── PdfShareManager (pdf-share.js) - "Share PDF": builds the printout as a PDF in the page and opens the share sheet
 └── localStorageManager (localStorage-manager.js) - Persistence
 ```
 

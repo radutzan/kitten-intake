@@ -11,6 +11,9 @@ class PrintManager {
 
         // Set by MainApp: called with (Set of kitten ids, 1-based card positions)
         this.onPrint = null;
+        // Set by MainApp: called with (Set of kitten ids) when the picker is sharing
+        this.onShare = null;
+        this.mode = 'print'; // 'print' or 'share' (Share PDF)
 
         this.sheet = document.getElementById('print-sheet');
         this.backdrop = document.getElementById('print-sheet-backdrop');
@@ -70,7 +73,11 @@ class PrintManager {
             });
 
             this.closePicker();
-            if (this.onPrint) this.onPrint(kittenIds, positions);
+            if (this.mode === 'share') {
+                if (this.onShare) this.onShare(kittenIds);
+            } else if (this.onPrint) {
+                this.onPrint(kittenIds, positions);
+            }
         });
 
         this.backdrop.addEventListener('click', () => this.closePicker());
@@ -83,8 +90,12 @@ class PrintManager {
     /**
      * Open the cat picker
      * @param {number[]} [preselectPositions] - 1-based card positions to check (all when omitted)
+     * @param {string} [mode] - 'print' to print, 'share' to share a PDF
      */
-    openPicker(preselectPositions = null) {
+    openPicker(preselectPositions = null, mode = 'print') {
+        this.mode = mode;
+        this.sheet.querySelector('.print-sheet-header span').textContent =
+            mode === 'share' ? 'Cats to Share' : 'Cats to Print';
         this.clearSelection();
         this.list.innerHTML = '';
 
@@ -135,9 +146,10 @@ class PrintManager {
 
         this.toggleAllBtn.textContent = allChecked ? 'Deselect All' : 'Select All';
         this.printBtn.disabled = count === 0;
-        this.printBtn.textContent = allChecked ? 'Export All'
-            : count === 0 ? 'Export'
-            : `Export ${count} Cat${count === 1 ? '' : 's'}`;
+        const verb = this.mode === 'share' ? 'Share' : 'Print';
+        this.printBtn.textContent = allChecked ? `${verb} All`
+            : count === 0 ? verb
+            : `${verb} ${count} Cat${count === 1 ? '' : 's'}`;
     }
 
     /**
@@ -159,7 +171,7 @@ class PrintManager {
         // Reset on the next tap or key rather than afterprint: Safari can fire
         // afterprint before it lays out the PDF, which would print every cat
         // (or a half-reset page). The print sheet itself is native, so it never
-        // triggers these. Deferred so the Export tap that got us here doesn't count.
+        // triggers these. Deferred so the Print tap that got us here doesn't count.
         setTimeout(() => {
             this._clearOnInteraction = () => this.clearSelection();
             document.addEventListener('pointerdown', this._clearOnInteraction, { capture: true, once: true });

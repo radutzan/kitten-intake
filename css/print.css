@@ -1,0 +1,239 @@
+/*
+ * Print styles: the printout, and the PDF from "Share PDF".
+ * Linked with media="print" right after styles.css. Rules here are not wrapped
+ * in @media print, so the PDF maker (js/pdf-share.js) can switch the whole
+ * file on in its copy of the page by changing the link's media to "all".
+ */
+
+@page {
+    size: landscape;
+}
+
+body {
+    zoom: 1;
+}
+
+.page-zoom-sheet,
+.page-zoom-backdrop,
+.print-sheet,
+.print-sheet-backdrop {
+    display: none;
+}
+
+/* Aggregate totals are for the app only; the PDF is records + checklist */
+#dispense-summary {
+    display: none !important;
+}
+
+/* Printing a subset from the picker: swap in the subset's checklist
+   and drop the unselected cats' records (the grid closes the gaps) */
+body.print-subset #results-section,
+body.print-subset .kitten-form.print-excluded {
+    display: none !important;
+}
+
+body.print-subset #print-subset-section:not(.empty) {
+    display: block;
+}
+
+:root {
+    --container-radius: 0;
+    --fs-body-small: 9px;
+    --fs-body-medium: 11px;
+    --fs-body-large: 13px;
+    --fs-body: var(--fs-body-medium);
+    --fs-header-small: 13px;
+    --fs-header-large: 17px;
+}
+
+.no-print, header, nav, .kitten-form-content, footer {
+    display: none !important;
+}
+
+/* Always show dose sections when printing */
+.result-display .collapsible-section {
+    display: block !important;
+}
+
+body {
+    padding: 0;
+    min-height: auto;
+    max-width: 900px;
+}
+
+/* Records print 3-up via a plain CSS grid — no JS. iOS Safari never fires
+   beforeprint or the matchMedia('print') change event, so any print-time DOM
+   grouping silently no-ops there and cards fall back to full-width block rows.
+   ponytail: CSS grid holds the columns everywhere; we give up WebKit page-break
+   control on the cards (WebKit ignores break-inside on grid items anyway) —
+   keeping the grid matters more than avoiding a rare mid-card split. */
+#kittens-container {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    column-gap: 20px;
+    row-gap: 32px;
+    align-items: start;
+}
+
+/* Firefox on Android prints portrait (see MainApp.setupPrintOrientation) */
+.print-portrait body {
+    max-width: none;
+}
+
+.print-portrait #kittens-container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.kitten-form {
+    display: block;
+    width: auto;
+    margin: 0;
+    break-inside: avoid;
+    page-break-inside: avoid; /* best-effort; honored by Chrome, ignored by WebKit */
+}
+
+.print-only {
+    display: block !important;
+}
+
+h2 {
+    font-size: var(--fs-body-small);
+}
+
+.input-section {
+    width: 100%;
+}
+
+.dose-section-header {
+    margin-top: 10px;
+    margin-bottom: 0;
+    padding: 0;
+}
+
+.result-display {
+    padding: 0;
+    background: none;
+    width: auto;
+}
+
+.result-display .result-item {
+    margin: 0;
+    padding: 0;
+    border-radius: 0;
+}
+
+.med-status {
+    background-color: #999 !important;
+    color: white !important;
+    border: 1px solid transparent;
+    padding: 0 4px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+
+.med-status-done {
+    background-color: white !important;
+    color: #999 !important;
+    border: 1px solid #999;
+}
+
+.route-tag {
+    background-color: var(--bg-yellow) !important;
+    border-color: var(--tag-yellow-border) !important;
+    color: var(--tag-yellow-text) !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.route-tag.route-tag-warning {
+    background-color: var(--bg-red) !important;
+    border-color: var(--tag-red-border) !important;
+    color: var(--tag-red-text) !important;
+}
+
+.horizontal-label {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.radio-group input[type="radio"]:checked + label {
+    background-color: white;
+    border: 2px solid black;
+    color: black;
+}
+
+.checkbox-group input[type="checkbox"]:checked {
+    background-color: white;
+    border-color: black;
+}
+
+.checkbox-group input[type="checkbox"]:checked::after {
+    color: black;
+}
+
+/* Doses given at intake: black check on white so it survives
+   printers that drop background colors */
+.checklist-table input[type="checkbox"]:checked {
+    background-color: white;
+    border-color: black;
+}
+
+.checklist-table input[type="checkbox"]:checked::after {
+    color: black;
+}
+
+.remove {
+    display: none;
+}
+
+.result-section {
+    background-color: white;
+    break-inside: avoid;
+    overflow-x: visible;
+    padding: 0;
+}
+
+.med-totals {
+    width: 650px;
+}
+
+.checklist-table {
+    font-size: var(--fs-body-small);
+}
+
+.checklist-table th,
+.checklist-table td {
+    padding: 4px;
+}
+
+/* Single cat: shrink to content instead of stretching across the page */
+.checklist-table.compact {
+    width: auto;
+}
+
+.checklist-table.compact .med-header {
+    min-width: 70px;
+    padding-right: 16px;
+}
+
+.print-checklist-only nav,
+.print-checklist-only header,
+.print-checklist-only .input-section,
+.print-checklist-only #dispense-summary {
+    display: none !important;
+}
+
+.print-dispense-only #foster-checklist {
+    display: none !important;
+}
+
+/* Wrapped cat-groups stack vertically on the same page; keep each table
+   whole so it only moves to a new page when it genuinely won't fit */
+.checklist-table {
+    break-inside: avoid;
+}
+
+.shared-url-banner {
+    display: none !important;
+}
