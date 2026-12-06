@@ -705,6 +705,12 @@ h1 {
     padding-right: 154px;
 }
 
+/* While empty, the "= x lb" readout is hidden, so only the g/lb toggle needs
+   room — otherwise the "Weight" placeholder gets cut off on phones. */
+.weight-input-wrapper .weight-entry-input:placeholder-shown {
+    padding-right: 76px;
+}
+
 .weight-unit-toggle.radio-group {
     width: auto;
     margin-top: 0;

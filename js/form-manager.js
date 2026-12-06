@@ -318,9 +318,13 @@ class FormManager {
             this.autoSaveFormData();
         });
 
-        // Validation on blur
+        // On blur, a weight that isn't above zero ("0", "0.0", ".") is simply
+        // cleared so the field shows its placeholder again — no error message.
         entryInput.addEventListener('blur', () => {
-            this.validator.validateField(kittenId, 'weight');
+            if (entryInput.value && !(parseFloat(entryInput.value) > 0)) {
+                entryInput.value = '';
+                this.commitWeightEntry(kittenId);
+            }
             if (window.KittenApp && window.KittenApp.resultsDisplay) {
                 window.KittenApp.resultsDisplay.updateResultsAutomatically();
             }
