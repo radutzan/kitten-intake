@@ -5,7 +5,7 @@
  * Skips the print dialog, which iOS 27 home-screen apps can't open at all.
  *
  * How: html2canvas draws a copy of the page with the @media print rules
- * switched on, and jsPDF slices that picture into landscape Letter pages,
+ * switched on, and jsPDF slices that picture into upright Letter pages,
  * breaking between cards and tables where it can. Both libraries live in
  * js/vendor and are loaded on first use, so the app's start-up is unchanged.
  */
@@ -15,7 +15,7 @@ class PdfShareManager {
         this.appState = appState;
         this.printManager = printManager;
         this.busy = false;
-        this.pending = null; // { file, text } waiting for a tap on Share
+        this.pending = null; // { file } waiting for a tap on Share
         this.failed = false;  // the sheet's button offers printing instead
         // Set by MainApp: print the same cats the normal way
         this.onPrintFallback = null;
@@ -40,10 +40,13 @@ class PdfShareManager {
         });
     }
 
-    // Layout of the PDF: the page copy is drawn this many CSS px wide (the print
-    // body's max-width), onto landscape Letter with half-inch margins.
-    static CONTENT_WIDTH_PX = 900;
-    static PAGE = { widthIn: 11, heightIn: 8.5, marginIn: 0.5 };
+    // Layout of the PDF: upright Letter with half-inch margins, like Safari's
+    // printout. The content is laid out 720 CSS px wide (7.5 in at 96 px/in, the
+    // width Safari prints at) inside a 900 px wide window, so the phone layout
+    // (max-width: 768px) never kicks in.
+    static CONTENT_WIDTH_PX = 720;
+    static WINDOW_WIDTH_PX = 900;
+    static PAGE = { widthIn: 8.5, heightIn: 11, marginIn: 0.5 };
     // iOS Safari can't hold a canvas bigger than ~16.7M pixels; stay under it
     static MAX_CANVAS_PIXELS = 15000000;
     static LIBS = [
@@ -114,8 +117,9 @@ class PdfShareManager {
      * Hand the PDF to the system share sheet, or download it where file
      * sharing isn't supported (most desktop browsers).
      */
-    async openShareSheet({ file, text }) {
-        const data = { files: [file], text };
+    async openShareSheet({ file }) {
+        // The file alone: a message would be sent along with it (in Slack, say)
+        const data = { files: [file] };
         if (navigator.canShare && navigator.canShare(data)) {
             await navigator.share(data);
             return;
@@ -153,21 +157,24 @@ class PdfShareManager {
 
     /**
      * @param {HTMLElement[]} forms - The included cats' forms, in order
-     * @returns {Promise<{file: File, text: string}>}
+     * @returns {Promise<{file: File}>}
      */
     async buildPdf(forms) {
-        const { CONTENT_WIDTH_PX, PAGE, MAX_CANVAS_PIXELS } = PdfShareManager;
+        const { CONTENT_WIDTH_PX, WINDOW_WIDTH_PX, PAGE, MAX_CANVAS_PIXELS } = PdfShareManager;
         const contentWidthIn = PAGE.widthIn - 2 * PAGE.marginIn;
         const pxPerIn = CONTENT_WIDTH_PX / contentWidthIn;
         const pageHeightPx = Math.floor((PAGE.heightIn - 2 * PAGE.marginIn) * pxPerIn);
         let breaks = null;
+        let blocks = [];
         let contentHeight = 0;
+        let renderWidth = CONTENT_WIDTH_PX;
 
         const options = {
             backgroundColor: '#ffffff',
             logging: false,
             scale: 2,
-            windowWidth: CONTENT_WIDTH_PX,
+            windowWidth: WINDOW_WIDTH_PX,
+            width: CONTENT_WIDTH_PX,
             scrollX: 0,
             scrollY: 0,
             ignoreElements: (el) => el.classList && (
@@ -180,6 +187,12 @@ class PdfShareManager {
             onclone: async (doc) => {
                 await PdfShareManager.enablePrintStyles(doc);
                 doc.documentElement.style.setProperty('--page-zoom', '1');
+                // A little room so glyphs at the very edge (the "C" of the
+                // heading) aren't clipped by the picture's border
+                doc.body.style.padding = '6px'; // keep in step with padding below
+                doc.body.style.boxSizing = 'border-box';
+                doc.body.style.width = `${CONTENT_WIDTH_PX}px`;
+                doc.body.style.margin = '0';
 
                 const top = (el) => el.getBoundingClientRect().top + doc.defaultView.scrollY;
                 const visible = (el) => el.getClientRects().length > 0;
@@ -199,22 +212,56 @@ class PdfShareManager {
                         !el.matches('.checklist-table') || !sectionsFirstTable(el)),
                     weak: tops('.result-item, .dose-section-header, tr', (el) =>
                         !el.matches('tr') || Boolean(el.querySelector('td') &&
-                            el.previousElementSibling?.querySelector('td')))
+                            el.previousElementSibling?.querySelector('td'))),
+                    // Where the printout always starts a new page (the checklist)
+                    forced: tops('#foster-checklist, #print-foster-checklist', (el) => {
+                        const style = doc.defaultView.getComputedStyle(el);
+                        return style.breakBefore === 'page' || style.pageBreakBefore === 'always';
+                    })
                 };
+                // Where each block sits and how far right it reaches: a checklist
+                // with many cats can be wider than the page, and the page it lands
+                // on gets shrunk to fit, like Safari's printout does.
+                const padding = 6;
+                blocks = Array.from(doc.querySelectorAll('h2.print-only, .kitten-form, .result-section, .checklist-table'))
+                    .filter(visible).map(el => {
+                        const rect = el.getBoundingClientRect();
+                        return { top: top(el), bottom: rect.bottom + doc.defaultView.scrollY,
+                            right: Math.ceil(rect.right + doc.defaultView.scrollX + padding) };
+                    });
+                renderWidth = Math.max(CONTENT_WIDTH_PX, ...blocks.map(b => b.right));
                 contentHeight = Math.ceil(doc.body.getBoundingClientRect().bottom + doc.defaultView.scrollY);
+                options.width = renderWidth;
                 options.height = contentHeight;
-                options.scale = Math.min(2, Math.sqrt(MAX_CANVAS_PIXELS / (CONTENT_WIDTH_PX * contentHeight)));
+                options.scale = Math.min(2, Math.sqrt(MAX_CANVAS_PIXELS / (renderWidth * contentHeight)));
             }
         };
 
-        const canvas = await window.html2canvas(document.body, options);
-        const scale = canvas.width / CONTENT_WIDTH_PX;
+        // html2canvas draws from a hidden frame inside the live page, and Safari
+        // applies the live page's CSS zoom (Page Zoom) to everything in that
+        // frame, which html2canvas can't account for: text comes out the wrong
+        // size and in the wrong place. So draw with Page Zoom at 100% for a moment.
+        const root = document.documentElement;
+        const savedZoom = root.style.getPropertyValue('--page-zoom');
+        const zoomed = (parseFloat(getComputedStyle(document.body).zoom) || 1) !== 1;
+        const scrollRatio = window.scrollY / Math.max(1, root.scrollHeight - window.innerHeight);
+        if (zoomed) root.style.setProperty('--page-zoom', '1');
+        let canvas;
+        try {
+            canvas = await window.html2canvas(document.body, options);
+        } finally {
+            if (zoomed) {
+                root.style.setProperty('--page-zoom', savedZoom);
+                window.scrollTo(0, scrollRatio * Math.max(0, root.scrollHeight - window.innerHeight));
+            }
+        }
+        const scale = canvas.width / renderWidth;
 
         const { jsPDF } = window.jspdf;
-        const pdf = new jsPDF({ orientation: 'landscape', unit: 'in', format: 'letter' });
-        this.paginate(contentHeight, pageHeightPx, breaks).forEach(([start, end], i) => {
+        const pdf = new jsPDF({ orientation: 'portrait', unit: 'in', format: 'letter' });
+        this.paginate(contentHeight, pageHeightPx, CONTENT_WIDTH_PX, breaks, blocks).forEach(([start, end, width], i) => {
             const slice = document.createElement('canvas');
-            slice.width = canvas.width;
+            slice.width = Math.ceil(width * scale);
             slice.height = Math.ceil((end - start) * scale);
             const ctx = slice.getContext('2d');
             ctx.fillStyle = '#ffffff';
@@ -223,8 +270,9 @@ class PdfShareManager {
                 0, 0, slice.width, slice.height);
 
             if (i > 0) pdf.addPage();
+            // A page wider than the content width is shrunk to fit across
             pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG',
-                PAGE.marginIn, PAGE.marginIn, contentWidthIn, (end - start) / pxPerIn);
+                PAGE.marginIn, PAGE.marginIn, contentWidthIn, (end - start) * contentWidthIn / width);
             slice.width = slice.height = 0; // free the memory now (iOS is tight)
         });
         canvas.width = canvas.height = 0;
@@ -243,8 +291,7 @@ class PdfShareManager {
         const fileName = `Cat Intake ${shortDate} - ${who}`.replace(/[\\/:*?"<>|]/g, '') + '.pdf';
 
         return {
-            file: new File([pdf.output('blob')], fileName, { type: 'application/pdf' }),
-            text: `${heading.replace('Cat Intake • ', 'Intake ')}: ${names.join(', ')}`
+            file: new File([pdf.output('blob')], fileName, { type: 'application/pdf' })
         };
     }
 
@@ -266,21 +313,33 @@ class PdfShareManager {
     }
 
     /**
-     * Split the page into [start, end) slices no taller than a page, cutting at
-     * the last card/table edge that fits, else the last row edge, else anywhere.
+     * Split the page into [start, end, width] slices that fit a page, cutting
+     * where the printout forces a new page, else at the last card/table edge
+     * that fits, else the last row edge, else anywhere.
+     * A slice holding something wider than the content width is that wide (it
+     * gets shrunk to fit across), so it can also hold proportionally more height.
      */
-    paginate(totalHeight, pageHeight, breaks) {
+    paginate(totalHeight, pageHeight, contentWidth, breaks, blocks) {
+        const widthOf = (start, end) => Math.max(contentWidth, ...blocks
+            .filter(b => b.top < end && b.bottom > start).map(b => b.right));
+        const lastFit = (list, y, limit) => list.filter(b => b > y + 20 && b <= limit).pop();
         const pages = [];
         let y = 0;
         while (totalHeight - y > 1) {
-            const limit = y + pageHeight;
-            if (limit >= totalHeight) {
-                pages.push([y, totalHeight]);
-                break;
+            let width = contentWidth;
+            let cut;
+            // Widening a page lets it hold more, which may bring in something
+            // wider still; a few rounds settle it.
+            for (let round = 0; round < 4; round++) {
+                const limit = y + pageHeight * width / contentWidth;
+                const forced = breaks.forced.find(b => b > y + 20 && b <= limit);
+                cut = forced ?? (limit >= totalHeight ? totalHeight
+                    : lastFit(breaks.strong, y, limit) ?? lastFit(breaks.weak, y, limit) ?? limit);
+                const needed = widthOf(y, cut);
+                if (needed <= width) break;
+                width = needed;
             }
-            const lastFit = (list) => list.filter(b => b > y + 20 && b <= limit).pop();
-            const cut = lastFit(breaks.strong) ?? lastFit(breaks.weak) ?? limit;
-            pages.push([y, cut]);
+            pages.push([y, cut, Math.max(width, widthOf(y, cut))]);
             y = cut;
         }
         return pages;

@@ -657,13 +657,6 @@ h1 {
     color: #856404; /* Matches the shared-URL banner warning text */
 }
 
-.microchip-display {
-    font-weight: normal;
-    color: var(--text-secondary);
-    font-family: monospace;
-    letter-spacing: 0.5px;
-}
-
 .sex-selector {
     flex: 0 0 120px;
     width: 120px;
