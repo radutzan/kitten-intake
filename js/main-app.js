@@ -292,7 +292,7 @@ class MainApp {
         });
 
         // Share PDF (All) shortcut beside the menu
-        document.getElementById('nav-share-btn').addEventListener('click', () => {
+        document.getElementById('nav-pdf-btn').addEventListener('click', () => {
             this.pdfShareManager.share();
         });
 

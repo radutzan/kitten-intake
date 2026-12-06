@@ -177,7 +177,7 @@ h1 {
 
 /* Share PDF (All) shortcut: same pill as the menu button; the 18px icon
    matches the nav buttons' 18px line height, so the heights line up */
-.nav-share-btn {
+.nav-pdf-btn {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -187,11 +187,11 @@ h1 {
     padding-right: 12px;
 }
 
-.nav-share-btn:hover {
+.nav-pdf-btn:hover {
     background-color: var(--gray-300);
 }
 
-.nav-share-btn svg {
+.nav-pdf-btn svg {
     display: block;
     width: 18px;
     height: 18px;
