@@ -166,6 +166,7 @@ class PdfShareManager {
         const pageHeightPx = Math.floor((PAGE.heightIn - 2 * PAGE.marginIn) * pxPerIn);
         let breaks = null;
         let blocks = [];
+        let words = [];
         let contentHeight = 0;
         let renderWidth = CONTENT_WIDTH_PX;
 
@@ -229,6 +230,7 @@ class PdfShareManager {
                         return { top: top(el), bottom: rect.bottom + doc.defaultView.scrollY,
                             right: Math.ceil(rect.right + doc.defaultView.scrollX + padding) };
                     });
+                words = PdfShareManager.collectText(doc, options.ignoreElements);
                 renderWidth = Math.max(CONTENT_WIDTH_PX, ...blocks.map(b => b.right));
                 contentHeight = Math.ceil(doc.body.getBoundingClientRect().bottom + doc.defaultView.scrollY);
                 options.width = renderWidth;
@@ -274,6 +276,7 @@ class PdfShareManager {
             pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG',
                 PAGE.marginIn, PAGE.marginIn, contentWidthIn, (end - start) * contentWidthIn / width);
             slice.width = slice.height = 0; // free the memory now (iOS is tight)
+            PdfShareManager.addTextLayer(pdf, words, start, end, contentWidthIn / width, PAGE.marginIn);
         });
         canvas.width = canvas.height = 0;
 
@@ -310,6 +313,127 @@ class PdfShareManager {
             link.addEventListener('load', resolve, { once: true });
             link.addEventListener('error', () => reject(new Error(`Couldn't load ${link.href}`)), { once: true });
         })));
+    }
+
+    /**
+     * Where each piece of visible text sits in html2canvas's copy of the page,
+     * so the PDF can carry it as invisible text over the picture: that's what
+     * lets people select, copy and search it (the picture alone is only pixels).
+     * Returns runs of text that sit on one line, in page px.
+     */
+    static collectText(doc, ignoreElements) {
+        const win = doc.defaultView;
+        const runs = [];
+        const skip = (el) => {
+            for (let node = el; node && node !== doc.body; node = node.parentElement) {
+                if (ignoreElements(node)) return true;
+            }
+            return false;
+        };
+        const add = (text, rect, style, fromField = false) => {
+            text = text.replace(/\s+/g, ' ').trim();
+            if (!text || rect.width < 1 || rect.height < 1) return;
+            runs.push({
+                text,
+                x: rect.left + win.scrollX,
+                top: rect.top + win.scrollY,
+                width: rect.width,
+                height: rect.height,
+                fontPx: parseFloat(style.fontSize) || 12,
+                fromField
+            });
+        };
+
+        // Text in the page itself: a whole text node when it sits on one line,
+        // else word by word (each word's own box)
+        const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+        const range = doc.createRange();
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            const parent = node.parentElement;
+            if (!parent || !node.textContent.trim() || parent.closest('script, style, select, textarea, option')) continue;
+            const style = win.getComputedStyle(parent);
+            if (style.visibility === 'hidden' || skip(parent)) continue;
+            range.selectNodeContents(node);
+            const rects = range.getClientRects();
+            if (rects.length === 0) continue;
+            if (rects.length === 1) {
+                add(node.textContent, rects[0], style);
+                continue;
+            }
+            const re = /\S+/g;
+            let match;
+            while ((match = re.exec(node.textContent))) {
+                range.setStart(node, match.index);
+                range.setEnd(node, match.index + match[0].length);
+                const box = range.getBoundingClientRect();
+                add(match[0], box, style);
+            }
+        }
+
+        // What's typed into fields: html2canvas draws their values, which
+        // aren't text in the page
+        doc.querySelectorAll('input, textarea, select').forEach(field => {
+            if (field.getClientRects().length === 0 || skip(field)) return;
+            const style = win.getComputedStyle(field);
+            if (style.visibility === 'hidden') return;
+            let value;
+            if (field.tagName === 'SELECT') {
+                value = field.selectedOptions[0]?.textContent || '';
+            } else if (/^(checkbox|radio|button|submit|reset|hidden|file|range|color|image)$/i.test(field.type)) {
+                return;
+            } else {
+                value = field.value;
+            }
+            if (!value.trim()) return;
+            const rect = field.getBoundingClientRect();
+            const padLeft = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.borderLeftWidth) || 0);
+            const fontPx = parseFloat(style.fontSize) || 12;
+            // One line, centred in the box, starting after the padding
+            const lines = field.tagName === 'TEXTAREA' ? value.split('\n') : [value];
+            const lineHeight = parseFloat(style.lineHeight) || fontPx * 1.2;
+            const padTop = (parseFloat(style.paddingTop) || 0) + (parseFloat(style.borderTopWidth) || 0);
+            lines.forEach((line, i) => {
+                const top = field.tagName === 'TEXTAREA'
+                    ? rect.top + padTop + i * lineHeight
+                    : rect.top + (rect.height - lineHeight) / 2;
+                add(line, { left: rect.left + padLeft, top, width: Math.max(1, rect.width - 2 * padLeft), height: lineHeight }, style, true);
+            });
+        });
+        return runs;
+    }
+
+    /**
+     * Lay the text of one page slice over its picture, invisible, sized and
+     * stretched to cover the same spot as the drawn text.
+     * @param {number} k - Inches per page px on this page
+     */
+    static addTextLayer(pdf, runs, start, end, k, margin) {
+        pdf.setFont('helvetica', 'normal');
+        runs.forEach(run => {
+            const middle = run.top + run.height / 2;
+            if (middle < start || middle >= end) return;
+            // The built-in PDF font only knows Western characters; drop the rest
+            // (checkbox symbols and the like)
+            const text = run.text.normalize('NFC').replace(/[‘’]/g, "'").replace(/[“”]/g, '"')
+                .replace(/[–—]/g, '-').replace(/[^\x20-\x7E\xA0-\xFF]/g, '').trim();
+            if (!text) return;
+            const fontPt = run.fontPx * k * 72;
+            pdf.setFontSize(fontPt);
+            const naturalWidth = pdf.getTextWidth(text);
+            const fieldWidth = run.width * k;
+            // Fields can be wider than what's typed in them; don't stretch those
+            const targetWidth = run.fromField ? Math.min(naturalWidth, fieldWidth) : fieldWidth;
+            const horizontalScale = naturalWidth > 0 ? Math.min(3, Math.max(0.3, targetWidth / naturalWidth)) : 1;
+            // Baseline: a text box's baseline sits about 80% of the way down it;
+            // a field's line is centred in the field
+            const baseline = run.fromField
+                ? run.top + (run.height - run.fontPx) / 2 + run.fontPx * 0.8
+                : run.top + run.height * 0.8;
+            pdf.text(text, margin + run.x * k, margin + (baseline - start) * k, {
+                renderingMode: 'invisible',
+                horizontalScale
+            });
+        });
     }
 
     /**
