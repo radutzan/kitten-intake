@@ -18,6 +18,7 @@ const FormTemplate = {
             <div class="kitten-form-content">
                 ${this.generateTopSection(kittenId)}
                 ${this.generateMedicationGrid(kittenId)}
+                ${window.CustomMeds ? CustomMeds.renderSection(kittenId) : ''}
                 <div class="medication-separator"></div>
                 ${this.generateRingwormSection(kittenId)}
                 ${this.generateFvrcpSection(kittenId)}

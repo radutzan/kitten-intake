@@ -338,9 +338,11 @@ class FormRenderer {
 
         // Update inline dose displays
         this._updateInlineDoseDisplays(kittenId, doses, topical, drontalType, weightLb);
+        if (window.CustomMeds) CustomMeds.updateRows(kittenId);
 
         // Build the result display content
-        const content = this._buildDosesSection(doses, topical, drontalType, statuses, panacurDays, ponazurilDays)
+        const customItems = window.CustomMeds ? CustomMeds.recordItemsHtml(kittenId, weightLb) : '';
+        const content = this._buildDosesSection(doses, topical, drontalType, statuses, panacurDays, ponazurilDays, customItems)
             + this._buildOtherSection(kittenId);
 
         doseDisplay.classList.remove(Constants.CSS.EMPTY);
@@ -361,6 +363,7 @@ class FormRenderer {
             if (doseEl) doseEl.textContent = '';
         });
         this._setDroncitWarning(kittenId, false);
+        if (window.CustomMeds) CustomMeds.updateRows(kittenId);
     }
 
     /**
@@ -488,7 +491,7 @@ class FormRenderer {
      * Build the Doses section HTML
      * @param {Object} statuses - Medication statuses keyed by med type
      */
-    _buildDosesSection(doses, topical, drontalType, statuses, panacurDays, ponazurilDays) {
+    _buildDosesSection(doses, topical, drontalType, statuses, panacurDays, ponazurilDays, customItems = '') {
         const outOfRange = doses.outOfRange;
         let content = `
             <div class="collapsible-section">
@@ -556,6 +559,9 @@ class FormRenderer {
                 `;
             }
         });
+
+        // Medications added with "+ Add Medication"
+        content += customItems;
 
         content += `
                 </div>

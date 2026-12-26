@@ -117,6 +117,11 @@ class ScheduleManager {
                 }
             });
 
+            // Medications added with "+ Add Medication" go after the built-ins
+            if (window.CustomMeds) {
+                CustomMeds.addToSchedule(schedule, kitten, (numDays, offset) => this.generateDaysFromToday(numDays, offset));
+            }
+
             schedules.push(schedule);
         });
         

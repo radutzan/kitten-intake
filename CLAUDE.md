@@ -22,6 +22,7 @@ The application uses vanilla JavaScript with a modular class-based architecture.
 MainApp (main-app.js)
 ├── AppState (app-state.js)      - Central state management, utilities
 ├── FormManager (form-manager.js) - Kitten form creation/validation
+├── CustomMeds (custom-meds.js)  - "+ Add Medication": extra meds per cat, picked from MedsData or typed
 ├── DoseCalculator (dose-calculator.js) - Medication dose calculations
 ├── ScheduleManager (schedule-manager.js) - Treatment schedules
 ├── ResultsDisplay (results-display.js) - Output rendering

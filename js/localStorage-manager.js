@@ -166,6 +166,11 @@ class LocalStorageManager {
                 };
             });
 
+            // Medications added with "+ Add Medication"
+            if (window.CustomMeds) {
+                kittenData.customMeds = CustomMeds.read(kittenId);
+            }
+
             formData.kittens[kittenId] = kittenData;
         });
 
@@ -277,6 +282,11 @@ class LocalStorageManager {
                     this.setRadioValue(Constants.ID.medStatusName(kittenId, med), medData.status || Constants.STATUS.TODO);
                 }
             });
+        }
+
+        // Restore medications added with "+ Add Medication"
+        if (window.CustomMeds) {
+            CustomMeds.restore(kittenId, kittenData.customMeds);
         }
 
         // Trigger updates for this kitten

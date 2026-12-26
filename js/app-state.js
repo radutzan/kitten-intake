@@ -530,7 +530,9 @@ class AppState {
                     drontal: drontalStatus,
                     nexgard: nexgardStatus,
                     pyrantel: pyrantelStatus
-                }
+                },
+                // Medications added with "+ Add Medication"
+                customMeds: window.CustomMeds ? CustomMeds.read(kittenId) : []
             };
 
             collectedKittens.push(kitten);

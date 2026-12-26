@@ -288,7 +288,17 @@ class ResultsDisplay {
         const totals = this.prepareDispenseSummaryData(kittens);
 
         // Step 2: Render HTML
-        const html = this.renderDispenseSummaryHtml(totals);
+        let html = this.renderDispenseSummaryHtml(totals);
+
+        // Medications added with "+ Add Medication"
+        if (window.CustomMeds) {
+            html += CustomMeds.dispenseTotals(kittens).map(total => `
+                <div class="total-item">
+                    <span>${total.name}</span>
+                    <strong>${total.display}</strong>
+                </div>
+            `).join('');
+        }
 
         // Step 3: Update DOM
         container.innerHTML = '';
@@ -320,7 +330,11 @@ class ResultsDisplay {
                 const medications = Object.entries(schedule.medications).map(([medType, medData]) => ({
                     type: medType,
                     name: this._getMedicationDisplayName(medType, medData),
-                    dose: this._getMedicationDoseDisplay(medType, medData)
+                    dose: this._getMedicationDoseDisplay(medType, medData),
+                    // Several doses a day: columns sharing a group
+                    // get one name/dose header with "AM"/"PM" labels beneath
+                    group: medData.group || null,
+                    slotLabel: medData.slotLabel || ''
                 }));
 
                 const displayName = kitten.name || 'Unnamed Kitten';
@@ -367,6 +381,8 @@ class ResultsDisplay {
      * Get display name for medication type
      */
     _getMedicationDisplayName(medType, medData) {
+        // Added medications carry their own label
+        if (medData.displayName) return medData.displayName;
         if (medType === 'topical') {
             return medData.type === 'revolution' ? 'Revolution' : 'Advantage II';
         }
@@ -387,6 +403,7 @@ class ResultsDisplay {
      * Get dose display string for medication
      */
     _getMedicationDoseDisplay(medType, medData) {
+        if (medData.doseDisplay !== undefined) return medData.doseDisplay;
         if (medType === 'nexgard') {
             return `${AppState.formatDose(medData.dose)} mL ${AppState.routeTag()}`;
         }
@@ -478,10 +495,13 @@ class ResultsDisplay {
         const thead = document.createElement('thead');
         const headerRow1 = document.createElement('tr');
         const headerRow2 = document.createElement('tr');
+        // Third row for "AM"/"PM" labels, only when a med is given more than once a day
+        const hasSlots = kittenHeaders.some(k => k.medications.some(med => med.slotLabel));
+        const headerRow3 = hasSlots ? document.createElement('tr') : null;
 
         // Date column header
         const dateHeader = document.createElement('th');
-        dateHeader.rowSpan = 2;
+        dateHeader.rowSpan = hasSlots ? 3 : 2;
         dateHeader.className = 'date-col';
         headerRow1.appendChild(dateHeader);
 
@@ -494,16 +514,56 @@ class ResultsDisplay {
             headerRow1.appendChild(kittenHeader);
 
             // Medication sub-headers
-            kitten.medications.forEach((med, index) => {
+            if (!hasSlots) {
+                kitten.medications.forEach((med, index) => {
+                    const medHeader = document.createElement('th');
+                    medHeader.className = index === 0 ? 'med-header first-kitten-col' : 'med-header';
+                    medHeader.innerHTML = `${med.name}<br><small>${med.dose}</small>`;
+                    headerRow2.appendChild(medHeader);
+                });
+                return;
+            }
+
+            // With dose-time labels: a med given several times a day gets one
+            // header across its columns plus a label per column in the third row;
+            // other meds' headers span both rows.
+            let index = 0;
+            while (index < kitten.medications.length) {
+                const med = kitten.medications[index];
+                let span = 1;
+                if (med.group) {
+                    while (index + span < kitten.medications.length &&
+                           kitten.medications[index + span].group === med.group) {
+                        span++;
+                    }
+                }
+
                 const medHeader = document.createElement('th');
                 medHeader.className = index === 0 ? 'med-header first-kitten-col' : 'med-header';
                 medHeader.innerHTML = `${med.name}<br><small>${med.dose}</small>`;
+
+                if (med.slotLabel) {
+                    medHeader.colSpan = span;
+                    kitten.medications.slice(index, index + span).forEach((slot, slotIndex) => {
+                        const slotHeader = document.createElement('th');
+                        slotHeader.className = index === 0 && slotIndex === 0
+                            ? 'med-header slot-header first-kitten-col'
+                            : 'med-header slot-header';
+                        slotHeader.textContent = slot.slotLabel;
+                        headerRow3.appendChild(slotHeader);
+                    });
+                } else {
+                    medHeader.rowSpan = 2;
+                }
+
                 headerRow2.appendChild(medHeader);
-            });
+                index += span;
+            }
         });
 
         thead.appendChild(headerRow1);
         thead.appendChild(headerRow2);
+        if (headerRow3) thead.appendChild(headerRow3);
         table.appendChild(thead);
 
         // Build body

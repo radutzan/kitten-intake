@@ -1,0 +1,337 @@
+/* Styles for "+ Add Medication" (js/custom-meds.js) */
+
+.custom-meds {
+    display: flex;
+    flex-direction: column;
+    /* Space between the last added med and "+ Add Medication" */
+    gap: 28px;
+    margin-bottom: 20px;
+}
+
+.custom-meds-list {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.custom-meds-list:empty {
+    display: none;
+}
+
+.custom-meds [hidden] {
+    display: none !important;
+}
+
+.custom-meds-add-btn {
+    align-self: center;
+    padding: 12px 22px;
+    border: none;
+    border-radius: 999px;
+    /* Solid blue, like the "Add Cat" button */
+    background-color: var(--blue);
+    color: white;
+    font-size: var(--fs-body); /* same size as the med names */
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.custom-meds-add-btn:hover {
+    background-color: #2271a8;
+}
+
+/* "Add Medication" modal (one <dialog> shared by all cats) */
+.custom-meds-modal {
+    /* Cancel the body zoom so the modal stays the same size */
+    zoom: calc(1 / var(--page-zoom, 1));
+    width: calc(100% - 24px);
+    max-width: 420px;
+    /* Sit near the top so the phone keyboard doesn't cover the list */
+    margin: calc(24px + env(safe-area-inset-top)) auto auto;
+    padding: 0;
+    border: none;
+    border-radius: var(--container-radius);
+    background-color: white;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.2);
+    color: var(--text-primary);
+}
+
+.custom-meds-modal::backdrop {
+    background-color: rgba(0, 0, 0, 0.35);
+}
+
+.custom-meds-modal-body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    max-height: min(70vh, 560px);
+}
+
+.custom-meds-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.custom-meds-modal-header h3 {
+    margin: 0;
+    font-size: var(--fs-header-small);
+    color: var(--text-heading);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.custom-meds-modal-cancel {
+    flex: none;
+    border: none;
+    background: none;
+    color: var(--blue);
+    font-size: var(--fs-body-medium);
+    font-weight: 600;
+    cursor: pointer;
+    padding: 6px 4px;
+}
+
+.custom-meds-modal-search,
+.custom-meds-modal-name {
+    width: 100%;
+    height: 40px;
+    padding: 6px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: var(--input-radius);
+    font-size: 16px; /* iOS zooms into inputs under 16px */
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+.custom-meds-modal-search:focus,
+.custom-meds-modal-name:focus {
+    outline: none;
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px rgba(40, 90, 168, 0.2);
+}
+
+.custom-meds-modal-list {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+.custom-meds-modal [hidden] {
+    display: none !important;
+}
+
+/* Second step: this cat or all cats */
+.custom-meds-modal-who {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-top: 6px;
+}
+
+.custom-meds-who-btn {
+    padding: 12px 22px;
+    border: none;
+    border-radius: 999px;
+    background-color: var(--blue);
+    color: white;
+    font-size: var(--fs-body);
+    font-weight: 600;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.custom-meds-who-btn:hover {
+    background-color: #2271a8;
+}
+
+.custom-meds-option {
+    flex: none;
+    text-align: left;
+    padding: 12px 8px;
+    border: none;
+    border-bottom: 1px solid var(--divider);
+    background: none;
+    color: var(--text-primary);
+    font-size: var(--fs-body-medium);
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.custom-meds-option:hover {
+    background-color: var(--bg-light);
+    color: var(--blue);
+}
+
+.custom-meds-option-other {
+    color: var(--blue);
+    border-bottom: none;
+}
+
+/* Added med rows */
+/* Name and dose halves always split the row evenly, like the built-in rows,
+   so a long "Other" name wraps inside its half instead of widening it */
+.custom-med-row .medication-labels .left,
+.custom-med-row .medication-labels .right {
+    flex: 1 1 0;
+    min-width: 0;
+}
+
+/* Trashcan at the far right of the row, after the dose */
+.custom-med-remove {
+    flex: none;
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: var(--gray-500);
+    cursor: pointer;
+}
+
+.custom-med-remove:hover {
+    background-color: var(--bg-red);
+    color: var(--tag-red-text);
+}
+
+.custom-med-row .med-name {
+    white-space: normal !important;
+}
+
+.custom-med-name-input,
+.custom-med-dose-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 32px;
+    padding: 5px 8px;
+    border: 1px solid var(--border-color);
+    border-radius: calc(var(--input-radius) - var(--control-padding));
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 20px;
+    color: var(--text-primary);
+    /* Wrap long names onto more lines; the box grows to fit (autoGrow in custom-meds.js) */
+    resize: none;
+    overflow: hidden;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    display: block;
+}
+
+.custom-med-name-input:focus,
+.custom-med-dose-input:focus {
+    outline: none;
+    border-color: var(--blue);
+    box-shadow: 0 0 0 2px rgba(40, 90, 168, 0.2);
+}
+
+.custom-med-row.disabled .custom-med-name-input,
+.custom-med-row.disabled .custom-med-dose-input {
+    opacity: 0.4;
+}
+
+.custom-med-warning {
+    color: var(--orange);
+    /* Same size as the med name, but not bold */
+    font-size: var(--fs-body);
+    font-weight: normal;
+}
+
+.custom-med-row.disabled .custom-med-warning {
+    display: none;
+}
+
+.custom-med-schedule {
+    align-items: stretch;
+}
+
+/* Split the row exactly in half like the built-in rows (their halves both
+   have padding, the dropdown wrapper doesn't, so flex: 1 alone is uneven) */
+.custom-med-schedule > .custom-med-selects,
+.custom-med-schedule > .status-control {
+    flex: 1 1 calc(50% - 6px);
+}
+
+/* Foster checklist: "AM"/"PM" labels under a med given several times a day */
+.checklist-table .slot-header {
+    padding-top: 0;
+    color: var(--text-secondary);
+}
+
+/* Times per day and days: native dropdowns on one line, left of To Do / Done */
+.custom-med-selects {
+    /* Half the row like the built-in options, but never narrower than the
+       dropdowns' text (To Do / Done gives up a little on small phones) */
+    flex: 1;
+    display: flex;
+    gap: 4px;
+}
+
+.custom-med-select {
+    flex: 1 0 auto;
+    /* Fill the row's height so the dropdowns line up exactly with To Do / Done */
+    align-self: stretch;
+    height: auto;
+    min-height: 37px;
+    margin: 0;
+    padding: 0 27px 0 12px;
+    border: none;
+    border-radius: var(--input-radius);
+    background-color: white;
+    /* Small chevron; the list itself is the phone's own picker */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23666' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    box-shadow: inset 0 0 2px rgba(0,0,0,0.42);
+    -webkit-appearance: none;
+    appearance: none;
+    font-size: 16px; /* iOS zooms into controls under 16px */
+    font-weight: 600;
+    color: var(--text-primary);
+    cursor: pointer;
+}
+
+
+.custom-med-select:focus {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--blue);
+}
+
+/* Buttons, inputs and dropdowns don't pick up the page font on their own */
+.custom-meds button,
+.custom-meds input,
+.custom-meds select,
+.custom-meds textarea,
+.custom-meds-modal,
+.custom-meds-modal button,
+.custom-meds-modal input {
+    font-family: inherit;
+}
+
+/* "Other" dose box starts at the same left edge as To Do / Done; its status
+   dot sits inside the box instead of pushing it to the right */
+.custom-med-row.is-other .medication-labels .right {
+    position: relative;
+}
+
+.custom-med-row.is-other .status-light {
+    position: absolute;
+    left: 9px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+
+.custom-med-row.is-other .status-light:not(.hidden) + .custom-med-dose-input {
+    padding-left: 23px;
+}

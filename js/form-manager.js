@@ -283,6 +283,7 @@ class FormManager {
         this.bindFvrcpEvents(kittenId);
         this.bindNameEvents(kittenId);
         this.bindMicrochipEvents(kittenId);
+        if (window.CustomMeds) CustomMeds.bind(kittenId);
 
         // Initialize state from current form values
         this.syncFormToState(kittenId);
@@ -981,6 +982,9 @@ class FormManager {
                 this.renderer.updateFvrcpStatusLight(targetId);
             }
         }
+
+        // Copy added medications
+        if (window.CustomMeds) CustomMeds.copy(sourceId, targetId);
 
         // Sync state from copied DOM values (State as source of truth)
         this.syncFormToState(targetId);
