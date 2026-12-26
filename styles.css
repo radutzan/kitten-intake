@@ -298,6 +298,10 @@ h1 {
     box-sizing: border-box;
 }
 
+.nav-menu-dropdown [hidden] {
+    display: none;
+}
+
 .nav-menu-dropdown button:hover,
 .nav-menu-dropdown a:hover {
     background-color: var(--gray-100);

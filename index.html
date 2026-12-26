@@ -8,7 +8,7 @@
     <link rel="icon" type="image/png" href="img/icon.png?v=90">
     <link rel="apple-touch-icon" href="img/icon.png?v=90">
     <meta name="theme-color" content="#ffffff">
-    <link rel="stylesheet" href="styles.css?v=90">
+    <link rel="stylesheet" href="styles.css?v=91">
     <link rel="stylesheet" href="css/custom-meds.css?v=91">
     <link rel="stylesheet" href="css/print.css?v=90" media="print">
     <script>
@@ -35,6 +35,8 @@
                         <button type="button" data-action="print">Print</button>
                         <button type="button" data-action="share">Share Link</button>
                         <button type="button" data-action="zoom">Page Zoom</button>
+                        <!-- Only shown in the Home Screen app, which has no reload button -->
+                        <button type="button" id="nav-update-btn" data-action="update" hidden>Get Latest Version</button>
                         <hr>
                         <button type="button" data-action="clear" class="destructive">Clear All</button>
                     </div>
@@ -161,7 +163,7 @@
     <script src="js/print-manager.js?v=90"></script>
     <script src="js/pdf-share.js?v=91"></script>
     <script src="js/page-zoom.js?v=90"></script>
-    <script src="js/main-app.js?v=90"></script>
+    <script src="js/main-app.js?v=91"></script>
     <script src="js/localStorage-manager.js?v=91"></script>
     <script src="js/url-state-manager.js?v=91"></script>
 </body>

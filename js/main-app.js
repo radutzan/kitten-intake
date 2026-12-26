@@ -242,6 +242,8 @@ class MainApp {
             this.autoSaveFormData();
         });
 
+        document.getElementById('nav-update-btn').hidden = !this.isHomeScreenApp();
+
         // Nav menu dropdown
         const menuBtn = document.getElementById('nav-menu-btn');
         const menuDropdown = document.getElementById('nav-menu-dropdown');
@@ -287,6 +289,9 @@ class MainApp {
                     break;
                 case 'zoom':
                     this.pageZoomManager.open();
+                    break;
+                case 'update':
+                    this.getLatestVersion();
                     break;
             }
         });
@@ -341,6 +346,57 @@ class MainApp {
         if (window.navigator.standalone !== true) return false;
         const match = navigator.userAgent.match(/Version\/(\d+)/);
         return match !== null && parseInt(match[1], 10) >= 27;
+    }
+
+    /** Opened from a Home Screen icon rather than in a browser tab. */
+    isHomeScreenApp() {
+        return window.navigator.standalone === true ||
+            window.matchMedia('(display-mode: standalone)').matches;
+    }
+
+    /**
+     * Download the page and its files again, past the browser's saved copies,
+     * then reload. Cats are kept: they live in localStorage, not in those copies.
+     */
+    async getLatestVersion() {
+        if (this.updating) return;
+        this.updating = true;
+        const menuBtn = document.getElementById('nav-menu-btn');
+        const originalText = menuBtn.textContent;
+        menuBtn.textContent = 'Updating…';
+
+        // 'reload' skips the saved copy and replaces it with the new one
+        const download = async (url) => {
+            const response = await fetch(url, { cache: 'reload' });
+            if (!response.ok) throw new Error(`${response.status} for ${url}`);
+            return response.text();
+        };
+
+        try {
+            this.autoSaveFormData();
+            this.urlStateManager.updateUrlNow();
+
+            // Copies are saved per address: refresh the one the icon opens as
+            // well as the current one, which carries the cats after the "?"
+            const startUrl = new URL('./', window.location.href).href;
+            const [html] = await Promise.all([startUrl, window.location.href].map(download));
+            const page = new DOMParser().parseFromString(html, 'text/html');
+            const files = Array.from(page.querySelectorAll('script[src], link[rel="stylesheet"]'))
+                .map(el => new URL(el.getAttribute('src') || el.getAttribute('href'), startUrl))
+                .filter(url => url.origin === window.location.origin);
+            await Promise.all(files.map(url => download(url.href)));
+
+            const version = (doc) => doc.querySelector('footer small a')?.textContent;
+            if (version(page) === version(document)) {
+                alert(`You already have the latest version (${version(document)}).`);
+            }
+            window.location.reload();
+        } catch (e) {
+            console.error('Could not get the latest version:', e);
+            alert('Couldn\'t get the latest version. Check your internet connection and try again.');
+            menuBtn.textContent = originalText;
+            this.updating = false;
+        }
     }
 
     /** 1-based card positions of these cats (what handlePrint carries to Safari). */
