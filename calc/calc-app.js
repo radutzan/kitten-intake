@@ -24,6 +24,7 @@
     const weightInput = document.getElementById('calc-weight');
     const weightDisplay = document.getElementById('calc-weight-display');
     const weightWarning = document.getElementById('calc-weight-warning');
+    const useCatButton = document.getElementById('calc-use-cat');
     const searchInput = document.getElementById('calc-search');
     const searchClear = document.getElementById('calc-search-clear');
     const table = document.querySelector('.meds-table');
@@ -191,9 +192,27 @@
         }
     }
 
+    /** The cat that was open on the intake page (saved by main-app.js), or null. */
+    function openCat() {
+        try {
+            const cat = JSON.parse(localStorage.getItem(Constants.STORAGE.OPEN_CAT));
+            return cat && parseFloat(cat.weight) > 0 ? cat : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    /** "Use Cat #1 Weight"; hidden when the open cat has no weight yet. */
+    function updateUseCatButton() {
+        const cat = openCat();
+        useCatButton.hidden = !cat;
+        if (cat) useCatButton.textContent = `Use Cat #${cat.number} Weight`;
+    }
+
     renderTable();
     loadPersisted();
     updateDoses();
+    updateUseCatButton();
     applyFilter();
 
     weightInput.addEventListener('input', () => {
@@ -202,6 +221,21 @@
         updateDoses();
         persist();
     });
+
+    useCatButton.addEventListener('click', () => {
+        const cat = openCat();
+        if (!cat) return;
+        weightInput.value = sanitizeWeight(cat.weight);
+        const radio = document.querySelector(`input[name="${UNIT_RADIO_NAME}"][value="${cat.unit}"]`);
+        if (radio) radio.checked = true;
+        updateDoses();
+        persist();
+    });
+
+    // Coming back with the browser's Back/Forward can show this page as it was left,
+    // and another tab can change the open cat.
+    window.addEventListener('pageshow', updateUseCatButton);
+    window.addEventListener('storage', updateUseCatButton);
 
     // Switching units reinterprets the number already typed; it never rewrites it.
     for (const radio of document.querySelectorAll(`input[name="${UNIT_RADIO_NAME}"]`)) {

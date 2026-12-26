@@ -50,8 +50,16 @@
             border-radius: var(--container-radius);
             padding: var(--container-radius);
         }
+        /* Weight box and "Use Cat #N Weight" button side by side, same height. */
+        .calc-weight-line {
+            display: flex;
+            align-items: stretch;
+            gap: 8px;
+        }
         .calc-weight-wrapper {
             position: relative;
+            flex: 1;
+            min-width: 0;
         }
         .calc-weight-wrapper #calc-weight {
             width: 100%;
@@ -68,6 +76,13 @@
             border-color: var(--blue);
             box-shadow: 0 0 0 2px rgba(40, 90, 168, 0.2);
         }
+        .calc-use-cat {
+            flex: none;
+            margin: 0;
+            padding: 0 16px;
+            border-radius: var(--input-radius);
+            white-space: nowrap;
+        }
         /* The shared .weight-display / .weight-warning classes set a display
            value, which would otherwise beat the plain [hidden] attribute. */
         .calc-weight-row [hidden] {
@@ -76,6 +91,31 @@
         @media (max-width: 600px) {
             .calc-weight-wrapper #calc-weight {
                 padding-right: 142px;
+            }
+            /* No conversion readout while empty: leave room for the placeholder. */
+            .calc-weight-wrapper #calc-weight:placeholder-shown {
+                padding-right: 80px;
+            }
+            .calc-use-cat {
+                padding: 0 10px;
+                font-size: var(--fs-body-small);
+            }
+        }
+        /* Smaller phones: tighten up so four digits still fit beside the button. */
+        @media (max-width: 400px) {
+            .calc-weight-wrapper #calc-weight {
+                padding-left: 10px;
+                padding-right: 128px;
+                font-size: 18px;
+            }
+            .calc-weight-wrapper .weight-display {
+                padding: 0 4px;
+            }
+            .calc-weight-line {
+                gap: 6px;
+            }
+            .calc-use-cat {
+                padding: 0 8px;
             }
         }
 
@@ -288,17 +328,20 @@
     </header>
 
     <div class="calc-weight-row">
-        <div class="calc-weight-wrapper">
-            <input type="text" id="calc-weight" placeholder="Weight" inputmode="decimal" pattern="[0-9.]*" autocomplete="off" aria-label="Weight" autofocus>
-            <div class="weight-input-overlay">
-                <div class="weight-display" id="calc-weight-display" hidden></div>
-                <div class="weight-unit-toggle radio-group">
-                    <input type="radio" name="calc-weight-unit" value="g" id="calc-weight-unit-g" checked>
-                    <label for="calc-weight-unit-g">g</label>
-                    <input type="radio" name="calc-weight-unit" value="lb" id="calc-weight-unit-lb">
-                    <label for="calc-weight-unit-lb">lb</label>
+        <div class="calc-weight-line">
+            <div class="calc-weight-wrapper">
+                <input type="text" id="calc-weight" placeholder="Weight" inputmode="decimal" pattern="[0-9.]*" autocomplete="off" aria-label="Weight" autofocus>
+                <div class="weight-input-overlay">
+                    <div class="weight-display" id="calc-weight-display" hidden></div>
+                    <div class="weight-unit-toggle radio-group">
+                        <input type="radio" name="calc-weight-unit" value="g" id="calc-weight-unit-g" checked>
+                        <label for="calc-weight-unit-g">g</label>
+                        <input type="radio" name="calc-weight-unit" value="lb" id="calc-weight-unit-lb">
+                        <label for="calc-weight-unit-lb">lb</label>
+                    </div>
                 </div>
             </div>
+            <button type="button" class="btn btn-primary calc-use-cat" id="calc-use-cat" hidden></button>
         </div>
         <div class="weight-warning" id="calc-weight-warning" role="status" hidden></div>
     </div>
@@ -329,9 +372,9 @@
         <p class="footer-disclaimer">This tool is provided for informational purposes only. It does not constitute veterinary or medical advice. Always consult a licensed veterinarian before administering any medication. Use this tool at your own risk.</p>
     </footer>
 
-    <script src="../js/constants.js?v=90"></script>
+    <script src="../js/constants.js?v=92"></script>
     <script src="../js/meds-data.js?v=90"></script>
     <script src="../js/med-calculator.js?v=90"></script>
-    <script src="calc-app.js?v=90"></script>
+    <script src="calc-app.js?v=92"></script>
 </body>
 </html>

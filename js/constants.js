@@ -114,6 +114,7 @@ const Constants = {
     // localStorage keys
     STORAGE: {
         FORM_DATA: 'cat-intake-form-data',
+        OPEN_CAT: 'cat-intake-open-cat', // Cat last open on the intake page, for /calc/
         VERSION: '2.0'
     },
 

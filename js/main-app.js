@@ -244,6 +244,16 @@ class MainApp {
 
         document.getElementById('nav-update-btn').hidden = !this.isHomeScreenApp();
 
+        // Tell the All Meds Calculator which cat was open, for its "Use Cat #N Weight"
+        // button. The link click covers opening it in a new tab.
+        const kittensContainer = document.getElementById(Constants.ELEMENTS.KITTENS_CONTAINER);
+        ['focusin', 'click'].forEach(type => kittensContainer.addEventListener(type, (e) => {
+            const form = e.target.closest(`.${Constants.CSS.KITTEN_FORM}`);
+            if (form) this.lastTouchedCatId = form.id;
+        }));
+        document.querySelector('#nav-menu-dropdown a[href="calc/"]').addEventListener('click', () => this.saveOpenCat());
+        window.addEventListener('pagehide', () => this.saveOpenCat());
+
         // Nav menu dropdown
         const menuBtn = document.getElementById('nav-menu-btn');
         const menuDropdown = document.getElementById('nav-menu-dropdown');
@@ -320,6 +330,52 @@ class MainApp {
         // document.getElementById('print-dosages-btn').addEventListener('click', () => {
         //     window.printSection('dispense');
         // });
+    }
+
+    /**
+     * The card of the cat being worked on. Phones show one card at a time, so it's
+     * the one on screen. Wider screens stack them all: the last one touched, or
+     * else the one nearest the middle of the window.
+     * @returns {HTMLElement|null}
+     */
+    getOpenCatForm() {
+        const forms = Array.from(document.querySelectorAll(`.${Constants.CSS.KITTEN_FORM}`));
+        if (forms.length === 0) return null;
+
+        if (window.matchMedia('(max-width: 768px)').matches) {
+            return forms[this.formManager.pagination.getCurrentPageIndex()] || forms[0];
+        }
+
+        const touched = forms.find(form => form.id === this.lastTouchedCatId);
+        if (touched) return touched;
+
+        const middle = window.innerHeight / 2;
+        const distance = (form) => {
+            const { top, bottom } = form.getBoundingClientRect();
+            return Math.max(top - middle, middle - bottom, 0);
+        };
+        return forms.reduce((best, form) => distance(form) < distance(best) ? form : best);
+    }
+
+    /**
+     * Save the open cat's number and weight (as typed, with its unit) for /calc/
+     */
+    saveOpenCat() {
+        try {
+            const form = this.getOpenCatForm();
+            const grams = form ? parseFloat(document.getElementById(Constants.ID.weight(form.id)).value) : 0;
+            if (!(grams > 0)) {
+                localStorage.removeItem(Constants.STORAGE.OPEN_CAT);
+                return;
+            }
+            localStorage.setItem(Constants.STORAGE.OPEN_CAT, JSON.stringify({
+                number: form.querySelector('.number').textContent.trim(),
+                weight: document.getElementById(Constants.ID.weightEntry(form.id)).value,
+                unit: this.formManager.getWeightUnit(form.id)
+            }));
+        } catch (e) {
+            // localStorage unavailable; the calculator just won't offer the weight
+        }
     }
 
     /**
